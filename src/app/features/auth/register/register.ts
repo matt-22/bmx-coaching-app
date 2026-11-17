@@ -7,13 +7,13 @@ import { JsonPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { Registration } from './registration';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 
 @Component({
-  imports: [MatFormFieldModule, MatInputModule, FormField, JsonPipe, MatButtonModule, FormRoot, MatCardModule],
+  imports: [MatFormFieldModule, MatInputModule, FormField, JsonPipe, MatButtonModule, FormRoot, MatCardModule, RouterLink],
   selector: 'app-register',
   styleUrl: './register.scss',
   templateUrl: './register.html',
@@ -31,6 +31,8 @@ export class Register {
   // userSchema is where the client-side form field validation is defined
   userForm = form(this.userModel, userSchema);
 
+  protected registrationSuccess = signal(false)
+
 
   protected onSubmit(event: Event) {
     event.preventDefault();  // prevent browser from doing a full page refresh
@@ -39,10 +41,12 @@ export class Register {
 
     submit(this.userForm, async f => {
       this.isSubmitting.set(true)
+      this.registrationSuccess.set(false)
       try {
         await firstValueFrom(
           this.registrationService.createUser(this.userForm().value())
         )
+        this.registrationSuccess.set(true)
       } catch (err: unknown) {
         if (err instanceof HttpErrorResponse) {
           if (err.status === 409 && err.error.message.includes('email address already exists')) {

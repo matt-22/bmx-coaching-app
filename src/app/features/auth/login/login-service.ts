@@ -1,5 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
+import { LoginUser } from '../models/login-user';
+
+export interface LoginResponse {
+    token: string;
+    user: {
+        id: number;
+        email: string;
+        profileComplete: boolean;
+    }
+}
 
 @Service()
 export class LoginService {
@@ -7,4 +17,8 @@ export class LoginService {
     private apiUrl = "http://localhost:8080/api/v1/auth/login"
 
     // get request, get username and password
+    validateLogin(loginFormData: LoginUser) {
+        //console.log(loginFormData)
+        return this.http.post<LoginResponse>(this.apiUrl, loginFormData)
+    }
 }

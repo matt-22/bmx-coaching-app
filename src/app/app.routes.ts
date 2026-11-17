@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { Register } from './features/auth/register/register';
 import { AuthLayout } from './layout/auth/auth-layout/auth-layout';
 import { Login } from './features/auth/login/login';
+import { Profile } from './features/profile/profile';
 
 export const routes: Routes = [
     {
@@ -21,5 +22,9 @@ export const routes: Routes = [
         path: 'login',
         title: 'Log into your account',
         component: Login
+    },
+    {
+        path: 'profile',
+        component: Profile
     }
 ];

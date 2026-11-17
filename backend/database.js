@@ -15,12 +15,12 @@ const pool = mysql.createPool({
 // ######################### Auth ##########################
 export async function getLoginDetails(email) {
     const [rows] = await pool.query(`
-        SELECT email, password_hash
+        SELECT id, email, password_hash, profile_complete
         FROM users
         WHERE email = ?`,
-    [email])
+        [email])
     return rows[0]
-    
+
 }
 
 // ####################### End Auth ########################
@@ -37,7 +37,7 @@ export async function getUserById(id) {
         SELECT first_name, last_name, email
         FROM users
         WHERE id = ?`,
-    [id])
+        [id])
     return rows[0] // returns the 1st and only object in the array, ie returns the object rather than an array
 }
 
@@ -46,19 +46,131 @@ export async function getUserByEmail(email) {
         SELECT first_name, last_name, email
         FROM users
         WHERE email = ?`,
-    [email])
+        [email])
     return rows[0] // returns the 1st and only object in the array, ie returns the object rather than an array
-    }
+}
 
 // #########################################################
 // create new user
-export async function createUser(email, passwordHash ) {
+export async function createUser(email, passwordHash) {
     const [result] = await pool.query(`
         INSERT INTO users (email, password_hash)
         VALUES (?,?)`,
-    [email.trim(), passwordHash])
+        [email.trim(), passwordHash])
     const id = result.insertId // the id of the newly created user
     return getUserById(id) // get the newly created user record and return it
-            
+
 }
 // ####################### End Users #######################
+
+// ######################### Tracks ########################
+export async function createTrack(trackName) {
+    const [result] = await pool.query(`
+        INSERT INTO tracks (track_name)
+        VALUES (?)`,
+        [trackName])
+    const id = result.insertId // the id of the newly created track
+    return getTrackById(id) // get the newly created track record and return it
+}
+
+export async function getTrackById(id) {
+    const [rows] = await pool.query(`
+        SELECT id, track_name
+        FROM tracks
+        WHERE id = ?`,
+        [id])
+        console.log(rows[0])
+    return rows[0] // returns the 1st and only object in the array, ie returns the object rather than an array
+}
+
+export async function getTracks() {
+    const [rows] = await pool.query(`
+        SELECT id, track_name
+        FROM tracks
+        ORDER BY track_name ASC`)
+    return rows
+}
+
+// ####################### End Tracks ######################
+
+// ###################### Sqorz Events #####################
+export async function createSqorzEvent(sqorzEventId, sqorzEventName, sqorzEventDate, trackId) {
+    const [result] = await pool.query(`
+        INSERT INTO sqorz_events (sqorz_event_id, sqorz_event_name, sqorz_event_date, track_id)
+        VALUES (?, ?, ?, ?)`,
+    [sqorzEventId, sqorzEventName, sqorzEventDate, trackId])
+    const id = result.insertId
+    return getSqorzEventById(id)
+}
+
+export async function getSqorzEventById(id) { // this uses the auto generated id from mysql
+    const [rows] = await pool.query(`
+        SELECT * FROM sqorz_events
+        WHERE id = ?`,
+        [id])
+    return rows[0]
+}
+
+export async function getSqorzEventBySqorzEventId(sqorzEventId) {
+    console.log('start getSqorzEventBySqorzEventId()')
+    const [rows] = await pool.query(`
+        SELECT * FROM sqorz_events
+        WHERE sqorz_event_id = ?`,
+    [sqorzEventId])
+    console.log('end getSqorzEventBySqorzEventId()')
+    return rows[0]
+}
+
+export async function getSqorzEvents() {
+    const [rows] = await pool.query(`
+        SELECT * FROM sqorz_events
+        ORDER BY sqorz_event_date DESC`)
+    return rows
+}
+// #################### End Sqorz Events ###################
+
+
+// ############### Sqorz Event Timing Records ##############
+
+// insert/create race result timing records into db
+export async function insertRaceTimingRecords(timingRecords, myEventId) {
+    console.log('start inseretRaceTimingRecords')
+    if (timingRecords.length === 0) {
+        console.log('no timing records recieved, ie length is zero')
+        return;
+    }
+
+    const sqlValues = timingRecords.map(timingRecord => [
+        myEventId,
+        timingRecord.sqorzClassCode,
+        timingRecord.sqorzClassType,
+        timingRecord.sqorzPhaseCode,
+        timingRecord.sqorzPhaseName,
+        timingRecord.acRiderId,
+        timingRecord.firstName,
+        timingRecord.lastName,
+        timingRecord.age,
+        timingRecord.gender,
+        timingRecord.sqorzRacePosition,
+        timingRecord.sqorzHillTime,
+        timingRecord.sqorzCornerTime,
+        timingRecord.sqorzLapTime,
+        timingRecord.sqorzRaceResult,
+        timingRecord.sqorzRaceRank
+    ])
+
+    const sqlQuery = `
+    INSERT INTO race_timing_records
+    (event_id, sqorz_class_code, sqorz_class_type, sqorz_phase_code, sqorz_phase_name, 
+    ac_rider_id, rider_first_name, rider_last_name, sqorz_rider_age, sqorz_rider_gender,
+    sqorz_race_position, sqorz_hill_time, sqorz_corner_time, sqorz_lap_time, sqorz_result, sqorz_rank)
+    VALUES ?`
+console.log('about to call insert query')
+    const [result] = await pool.query(sqlQuery, [sqlValues])
+    console.log(result.info)
+    console.log('end inseretRaceTimingRecords')
+    return result
+}
+
+
+// ############# End Sqorz Event Timing Records ############

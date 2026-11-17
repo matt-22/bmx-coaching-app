@@ -1,10 +1,14 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatAnchor } from '@angular/material/button';
 import { initialData, LoginUser, loginUserSchema } from '../models/login-user';
 import { MatInputModule } from '@angular/material/input';
 import { FormField, form, FormRoot, submit } from '@angular/forms/signals';
+import { firstValueFrom } from 'rxjs';
+import { LoginService } from './login-service';
+import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 
 
 @Component({
@@ -13,19 +17,49 @@ import { FormField, form, FormRoot, submit } from '@angular/forms/signals';
   styleUrl: './login.scss',
   templateUrl: './login.html',
 })
+
 export class Login {
+  private loginService = inject(LoginService)
+  private router = inject(Router)
+
+  protected readonly apiError = signal<string | null>(null)
+
   loginUserModel = signal<LoginUser>(initialData)
   loginForm = form(this.loginUserModel, loginUserSchema)
 
   protected onSubmit(event: Event) {
     event.preventDefault() // prevent browser from doing a full page refresh
 
-    submit(this.loginForm, async f => {
-      console.log('form submitted')
+    this.apiError.set(null)
 
+    submit(this.loginForm, async f => {
+      
+      // validate user credentials with DB
       try {
-        
+        const apiResponse = await firstValueFrom(
+          this.loginService.validateLogin(this.loginForm().value())
+        )
+        console.log(`login success`)
+        console.log(apiResponse.user);
+        // *******************************************************************************************************
+        sessionStorage.setItem('access_token', apiResponse.token) // ok for dev, but needs to be changed for PROD
+        // *******************************************************************************************************
+        console.log(`JWT Token: ${apiResponse.token}`)
+
+        // if the user profile is not complete, send them to their profile page to complete it
+        if (apiResponse.user.profileComplete) {
+          await this.router.navigate(['/']) // this needs to be changed to dashboard once its been created
+        } else {
+          await this.router.navigate(['/profile'])
+        }
+
       } catch (err: unknown) {
+        if (err instanceof HttpErrorResponse) {
+          if (err.status === 401) {
+            this.apiError.set(err.error.message)
+          }
+          console.log(`there was an error: ${err.status}`);      
+        }
         
       }
 

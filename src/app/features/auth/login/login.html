@@ -16,6 +16,10 @@
                 <input matInput type="password" [formField]="loginForm.password" />
             </mat-form-field>
 
+            @if (apiError(); as error) {
+                <div class="api-error" role="alert">{{ error }}</div>
+            }
+
             <button type="submit" matButton="outlined" [disabled]="loginForm().invalid() || loginForm().submitting()">Login</button>
         </form>
     </mat-card-content>
