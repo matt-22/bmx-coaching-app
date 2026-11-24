@@ -3,6 +3,7 @@ import { Register } from './features/auth/register/register';
 import { AuthLayout } from './layout/auth/auth-layout/auth-layout';
 import { Login } from './features/auth/login/login';
 import { Profile } from './features/profile/profile';
+import { authGuard } from './core/guards/auth-guard';
 
 export const routes: Routes = [
     {
@@ -25,6 +26,7 @@ export const routes: Routes = [
     },
     {
         path: 'profile',
-        component: Profile
+        component: Profile,
+        canActivate: [authGuard]
     }
 ];

@@ -1,10 +1,11 @@
 import jwt from 'jsonwebtoken'
 
 export function authenticateToken(req, res, next) {
-    const authHeader = req.headers.authorization
-    const token = authHeader?.startswith('Bearer ')
-    ? authHeader.slice(7)
-    : null
+    // const authHeader = req.headers.authorization
+    // const token = authHeader?.startswith('Bearer ')
+    // ? authHeader.slice(7)
+    // : null
+    const token = req.cookies?.access_token
 
     if (!token) {
         return res.status(401).json({
@@ -16,7 +17,10 @@ export function authenticateToken(req, res, next) {
         const payload = jwt.verify(
             token,
             process.env.JWT_SECRET,
-            { algorithms: ['HS256']}
+            { 
+                algorithms: ['HS256'],
+                issuer: 'bmx-coaching-app'
+            }
         )
 
         if (typeof payload === 'string' || typeof payload.sub !== 'string') {

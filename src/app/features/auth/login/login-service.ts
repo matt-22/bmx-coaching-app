@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { LoginUser } from '../models/login-user';
+import { LoginUser } from '../../../models/login-user';
 
 export interface LoginResponse {
     token: string;
@@ -20,5 +20,11 @@ export class LoginService {
     validateLogin(loginFormData: LoginUser) {
         //console.log(loginFormData)
         return this.http.post<LoginResponse>(this.apiUrl, loginFormData)
+    }
+
+    checkSession() {
+        return this.http.get<{ user: { id: string } }>(
+            'http://localhost:8080/api/v1/auth/me'
+        )
     }
 }

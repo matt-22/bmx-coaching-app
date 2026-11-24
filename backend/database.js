@@ -1,8 +1,11 @@
 import mysql from 'mysql2'
 import dotenv from 'dotenv'
+import { first } from 'rxjs'
 
-dotenv.config()
+// ********** added to app.js instead, remove from here if its working in app.js
+//dotenv.config() 
 
+console.log('MYSQL_USER configured:', Boolean(process.env.MYSQL_USER))
 
 const pool = mysql.createPool({
     host: process.env.MYSQL_HOST,
@@ -34,11 +37,24 @@ export async function getUsers() {
 
 export async function getUserById(id) {
     const [rows] = await pool.query(`
-        SELECT first_name, last_name, email
+        SELECT id, first_name, last_name, email
         FROM users
         WHERE id = ?`,
         [id])
+        console.log('from database.js id:', id)
+        console.log('from database.js rows[0]:', rows[0])
     return rows[0] // returns the 1st and only object in the array, ie returns the object rather than an array
+}
+
+export async function updateUserProfile(id, {firstName, lastName}) {
+    const [result] = await pool.query(
+        `UPDATE users
+        SET first_name = ?, last_name = ?
+        WHERE id = ?`,
+        [firstName, lastName, id]
+    )
+    
+    return result.affectedRows
 }
 
 export async function getUserByEmail(email) {

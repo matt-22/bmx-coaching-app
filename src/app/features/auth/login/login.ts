@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatAnchor } from '@angular/material/button';
-import { initialData, LoginUser, loginUserSchema } from '../models/login-user';
+import { initialData, LoginUser, loginUserSchema } from '../../../models/login-user';
 import { MatInputModule } from '@angular/material/input';
 import { FormField, form, FormRoot, submit } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
@@ -42,7 +42,7 @@ export class Login {
         console.log(`login success`)
         console.log(apiResponse.user);
         // *******************************************************************************************************
-        sessionStorage.setItem('access_token', apiResponse.token) // ok for dev, but needs to be changed for PROD
+        //sessionStorage.setItem('access_token', apiResponse.token) // ok for dev, but needs to be changed for PROD
         // *******************************************************************************************************
         console.log(`JWT Token: ${apiResponse.token}`)
 
@@ -58,6 +58,15 @@ export class Login {
           if (err.status === 401) {
             this.apiError.set(err.error.message)
           }
+          
+          if (err.status === 500) {
+            this.apiError.set(err.error.message)
+          }
+
+          if (err.status === 0) {
+            this.apiError.set('Could not reach server to validate your login. Try again later')
+          }
+          
           console.log(`there was an error: ${err.status}`);      
         }
         

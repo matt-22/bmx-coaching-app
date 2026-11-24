@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { User } from '../models/register-user';
+import { User } from '../../../models/register-user';
 
 
 @Service()
@@ -13,4 +13,3 @@ export class Registration {
         return this.http.post(this.apiUrl, userFormData)
     }
 }
-

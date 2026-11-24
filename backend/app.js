@@ -1,12 +1,15 @@
 import express from 'express'
-import { getUserById, createUser, getUsers, getLoginDetails, getTrackById, createTrack, getTracks, getSqorzEvents, createSqorzEvent, getSqorzEventById, getSqorzEventBySqorzEventId, insertRaceTimingRecords } from './database.js'
+//import dotenv from 'dotenv'
+import 'dotenv/config'
+import { getUserById, createUser, getUsers, getLoginDetails, getTrackById, createTrack, getTracks, getSqorzEvents, createSqorzEvent, getSqorzEventById, getSqorzEventBySqorzEventId, insertRaceTimingRecords, updateUserProfile } from './database.js'
 import argon2 from 'argon2'
 import cors from 'cors'
 import jwt from 'jsonwebtoken'
-import dotenv from 'dotenv'
 import { authenticateToken } from './src/middleware/authenticate-token.js'
 import { getSqorzEventData } from './services/our-sqorz-api-service.js'
+import cookieParser from 'cookie-parser'
 
+//dotenv.config()
 
 const app = express()
 const PORT = 8080;
@@ -14,8 +17,10 @@ const API_PREFIX = '/api/v1'
 const OUR_SQORZ_API_PREFIX = 'https://our.sqorz.com/json/event'
 
 app.use(express.json()) // allow express to read JSON request bodies
+app.use(cookieParser())
 app.use(cors({
-    origin: 'http://localhost:4200'
+    origin: 'http://localhost:4200',
+    credentials: true
 }))
 
 
@@ -60,11 +65,28 @@ app.post("/api/v1/auth/login", async (req, res) => {
         const token = jwt.sign(
             { sub: String(loginDetails.id) },
             process.env.JWT_SECRET,
-            { expiresIn: '15m' }
+            {
+                algorithm: 'HS256',
+                expiresIn: '15m',
+                issuer: 'bmx-coaching-app'
+            }
         )
-        // and return a 200 success in the response, along with the user object and jwt token
+
+        // send cookie to browser with the JWT token in it
+        res.cookie('access_token', token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            maxAge: 15 * 60 * 1000,
+            path: '/'
+        })
+
+        console.log('JWT created:', Boolean(token));
+        console.log('NODE_ENV:', process.env.NODE_ENV);
+        console.log('Set-Cookie header:', res.getHeader('Set-Cookie'));
+
+        // and return a 200 success in the response, along with the user object
         res.status(200).json({
-            token,
             user: {
                 id: loginDetails.id,
                 email: loginDetails.email,
@@ -73,10 +95,20 @@ app.post("/api/v1/auth/login", async (req, res) => {
         })
 
     } catch (error) {
+        console.error('Login error:', error)
         return res.status(500).json({
             message: `Something went wrong and credentials couldn't be validated`
         })
     }
+})
+
+// get request to check if a visitor is authenticated
+app.get("/api/v1/auth/me", authenticateToken, (req, res) => {
+    return res.status(200).json({
+        user: {
+            id: req.user.id
+        }
+    })
 })
 
 // ####################### End  Auth + login #######################
@@ -106,9 +138,73 @@ app.post("/api/v1/users", async (req, res) => {
 })
 
 
+
+// get the current user by their id, returns their profile excluding password_hash
+app.get("/api/v1/users/my-profile", authenticateToken, async (req, res) => {
+    const id = req.user.id
+    console.log('From app.js app.get /api/v1/users/my-profile, req.user.id:', req.user.id)
+    const user = await getUserById(id)
+    console.log('from app.js, before res.status, user:', user)
+    res.status(200).json({
+            id: user.id,
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName
+    })
+})
+
+// update the profile of the current user
+app.put("/api/v1/users/my-profile", authenticateToken, async (req, res) => {
+    try {
+        // Get the ID from the verified JWT, not the request body
+        const id = req.user.id
+        console.log('From app.js app.post /api/v1/users/my-profile, req.user.id:', req.user.id)
+        const { firstName, lastName } = req.body
+
+        // validate the required fields
+        if (
+            typeof firstName !== 'string' ||
+            typeof lastName !== 'string' ||
+            !firstName.trim() ||
+            !lastName.trim()
+        ) {
+            return res.status(400).json({
+                message: 'First Name and Last Name are required.'
+            })
+        }
+
+        const cleanFirstName = firstName.trim()
+        const cleanLastName = lastName.trim()
+
+        // Enforce the same maximum length as the Angular schema
+        // might be worth adding these to the .env file as environment variables
+        if (cleanFirstName.length > 35 || cleanLastName.length > 35) {
+            return res.status(400).json({
+                message: 'First name and last name cannot exceed 35 characters.'
+            })
+        }
+
+        await updateUserProfile(id, {
+            firstName: cleanFirstName,
+            lastName: cleanLastName
+        })
+        return res.status(200).json({
+            message: 'Profile updated successfully.'
+        })
+    } catch (err) {
+        console.error('Failed to update profile:', err)
+
+        return res.status(500).json({
+            message: 'Unable to update your profile'
+        })
+        
+    }
+})
+
 // get user by id, returns their profile, excluding password_hash
 app.get("/api/v1/users/:id", authenticateToken, async (req, res) => {
     const id = req.params.id
+    console.log('from app.get /api/v1/users/:id, req.params.id: ', req.params.id)
     const user = await getUserById(id)
     //res.send(user)
     //res.send("This should be the users list")
@@ -136,7 +232,7 @@ app.get("/api/v1/users", authenticateToken, async (req, res) => {
 // ############################ Tracks #############################
 
 // create new track
-app.post(`${API_PREFIX}/tracks`, async (req, res) => {
+app.post(`${API_PREFIX}/tracks`, authenticateToken ,async (req, res) => {
     try {
         const { trackName } = req.body
         const track = await createTrack(trackName)
@@ -155,7 +251,7 @@ app.post(`${API_PREFIX}/tracks`, async (req, res) => {
     }
 })
 // get track by id, returns track_name
-app.get(`${API_PREFIX}/tracks/:id`, async (req, res) => {
+app.get(`${API_PREFIX}/tracks/:id`, authenticateToken, async (req, res) => {
     const id = req.params.id
     const track = await getTrackById(id)
 
@@ -168,7 +264,7 @@ app.get(`${API_PREFIX}/tracks/:id`, async (req, res) => {
 })
 
 // get all tracks
-app.get(`${API_PREFIX}/tracks`, async (req, res) => {
+app.get(`${API_PREFIX}/tracks`, authenticateToken, async (req, res) => {
     const tracks = await getTracks()
     res.send(tracks)
 })
@@ -178,7 +274,7 @@ app.get(`${API_PREFIX}/tracks`, async (req, res) => {
 // ######################### Sqorz Events ##########################
 
 // create a sqorz event
-app.post(`${API_PREFIX}/sqorz-events`, async (req, res) => {
+app.post(`${API_PREFIX}/sqorz-events`, authenticateToken, async (req, res) => {
     try {
         const { eventId, eventName, eventDate, trackId } = req.body
         const sqorzEvent = await createSqorzEvent(eventId, eventName, eventDate, trackId)
@@ -199,13 +295,13 @@ app.post(`${API_PREFIX}/sqorz-events`, async (req, res) => {
 })
 
 // get all events
-app.get(`${API_PREFIX}/sqorz-events`, async (req, res) => {
+app.get(`${API_PREFIX}/sqorz-events`, authenticateToken, async (req, res) => {
     const sqorzEvents = await getSqorzEvents()
     res.send(sqorzEvents)
 })
 
 // get sqorz event by id
-app.get(`${API_PREFIX}/sqorz-events/:id`, async (req, res) => {
+app.get(`${API_PREFIX}/sqorz-events/:id`, authenticateToken, async (req, res) => {
     try {
         const id = req.params.id
 
@@ -231,22 +327,22 @@ app.get(`${API_PREFIX}/sqorz-events/:id`, async (req, res) => {
 
 })
 
-app.post(`${API_PREFIX}/sqorz-events/fetch-event-records/:id`, async (req, res) => {
+app.post(`${API_PREFIX}/sqorz-events/fetch-event-records/:id`, authenticateToken, async (req, res) => {
 
-        const eventId = req.params.id // sqorz event id
+    const eventId = req.params.id // sqorz event id
 
-        // call function to get data from sqorz event using the sqorz event id
-        // function will return data as race result records, each record is a riders results for a race
-        // for example 1 record is my result + times for moto 1, another records is another riders result for moto 1
-        const eventRecords = await getSqorzEventData(eventId)
+    // call function to get data from sqorz event using the sqorz event id
+    // function will return data as race result records, each record is a riders results for a race
+    // for example 1 record is my result + times for moto 1, another records is another riders result for moto 1
+    const eventRecords = await getSqorzEventData(eventId)
 
-        // insert the race result records into the DB, by calling inseretRaceTimingRecords(timingRecords, myEventId)
-        // 1. get the eventId from the events table, in this case it is not the sqorz event id, but the mysql event id
-        const eventRecord = await getSqorzEventBySqorzEventId(eventId) // returns a row from the sqorz_events mysql table
+    // insert the race result records into the DB, by calling inseretRaceTimingRecords(timingRecords, myEventId)
+    // 1. get the eventId from the events table, in this case it is not the sqorz event id, but the mysql event id
+    const eventRecord = await getSqorzEventBySqorzEventId(eventId) // returns a row from the sqorz_events mysql table
 
-        const insertResult = await insertRaceTimingRecords(eventRecords.timingRecords, eventRecord.id)
+    const insertResult = await insertRaceTimingRecords(eventRecords.timingRecords, eventRecord.id)
 
-        res.status(201).send(insertResult)
+    res.status(201).send(insertResult)
 
 
 })
