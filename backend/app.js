@@ -1,7 +1,7 @@
 import express from 'express'
 //import dotenv from 'dotenv'
 import 'dotenv/config'
-import { getUserById, createUser, getUsers, getLoginDetails, getTrackById, createTrack, getTracks, getSqorzEvents, createSqorzEvent, getSqorzEventById, getSqorzEventBySqorzEventId, insertRaceTimingRecords, updateUserProfile } from './database.js'
+import { getUserById, createUser, getUsers, getLoginDetails, getTrackById, createTrack, getTracks, getSqorzEvents, createSqorzEvent, getSqorzEventById, getSqorzEventBySqorzEventId, insertRaceTimingRecords, updateUserProfile, getUserRolesByUserId } from './database.js'
 import argon2 from 'argon2'
 import cors from 'cors'
 import jwt from 'jsonwebtoken'
@@ -61,9 +61,15 @@ app.post("/api/v1/auth/login", async (req, res) => {
             })
         }
 
+        // get user roles from DB and add to JWT token
+        //const sqlUserRoles = getUserRolesByUserId(loginDetails.id)
+        //const userRoles = sqlUserRoles.map(row => row.role)
+
         // if they match, create JWT token
         const token = jwt.sign(
-            { sub: String(loginDetails.id) },
+            {
+                sub: String(loginDetails.id)
+            },
             process.env.JWT_SECRET,
             {
                 algorithm: 'HS256',
@@ -81,6 +87,11 @@ app.post("/api/v1/auth/login", async (req, res) => {
             path: '/'
         })
 
+        // get the users profile from the db using their id
+        // in the response, return their id, email and roles
+        const userProfile = await getUserById(loginDetails.id)
+        console.log('from app.js /api/v1/auth/login/, userProfile:', userProfile)
+
         console.log('JWT created:', Boolean(token));
         console.log('NODE_ENV:', process.env.NODE_ENV);
         console.log('Set-Cookie header:', res.getHeader('Set-Cookie'));
@@ -88,8 +99,9 @@ app.post("/api/v1/auth/login", async (req, res) => {
         // and return a 200 success in the response, along with the user object
         res.status(200).json({
             user: {
-                id: loginDetails.id,
-                email: loginDetails.email,
+                id: userProfile.id,
+                email: userProfile.email,
+                roles: userProfile.roles,
                 profileComplete: Boolean(loginDetails.profile_complete)
             }
         })
@@ -103,12 +115,41 @@ app.post("/api/v1/auth/login", async (req, res) => {
 })
 
 // get request to check if a visitor is authenticated
-app.get("/api/v1/auth/me", authenticateToken, (req, res) => {
-    return res.status(200).json({
-        user: {
-            id: req.user.id
+app.get("/api/v1/auth/me", authenticateToken, async (req, res) => {
+
+    try {
+        // 1. get the authenticated users ID from teh JWT
+        const id = req.user.id
+
+        // 2. get the users profile from the db
+        const userProfile = await getUserById(id)
+
+        // 3. handle a user that no longer exists
+        if (!userProfile) {
+            return res.status(404).json({
+                message: "User not found"
+            })
         }
-    })
+
+        // 4. return the user details to angular
+        return res.status(200).json({
+            user: {
+                id: userProfile.id,
+                email: userProfile.email,
+                roles: userProfile.roles
+            }
+        })
+
+    } catch (error) {
+        console.error("Error retrieving current user:", error)
+
+        return res.status(500).json({
+            message: "Something went wrong retrieving the current user."
+        })
+
+    }
+
+    // 
 })
 
 // ####################### End  Auth + login #######################
@@ -146,10 +187,10 @@ app.get("/api/v1/users/my-profile", authenticateToken, async (req, res) => {
     const user = await getUserById(id)
     console.log('from app.js, before res.status, user:', user)
     res.status(200).json({
-            id: user.id,
-            email: user.email,
-            firstName: user.firstName,
-            lastName: user.lastName
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName
     })
 })
 
@@ -197,7 +238,7 @@ app.put("/api/v1/users/my-profile", authenticateToken, async (req, res) => {
         return res.status(500).json({
             message: 'Unable to update your profile'
         })
-        
+
     }
 })
 
@@ -232,7 +273,7 @@ app.get("/api/v1/users", authenticateToken, async (req, res) => {
 // ############################ Tracks #############################
 
 // create new track
-app.post(`${API_PREFIX}/tracks`, authenticateToken ,async (req, res) => {
+app.post(`${API_PREFIX}/tracks`, authenticateToken, async (req, res) => {
     try {
         const { trackName } = req.body
         const track = await createTrack(trackName)

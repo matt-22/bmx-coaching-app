@@ -1,6 +1,6 @@
 import mysql from 'mysql2'
 import dotenv from 'dotenv'
-import { first } from 'rxjs'
+import { count, first } from 'rxjs'
 
 // ********** added to app.js instead, remove from here if its working in app.js
 //dotenv.config() 
@@ -34,26 +34,35 @@ export async function getUsers() {
     return rows
 }
 
-
 export async function getUserById(id) {
     const [rows] = await pool.query(`
-        SELECT id, first_name, last_name, email
+        SELECT users.id, users.email, user_roles.role
         FROM users
-        WHERE id = ?`,
+        LEFT JOIN user_roles
+        ON users.id = user_roles.user_id
+        WHERE users.id = ?`,
         [id])
-        console.log('from database.js id:', id)
-        console.log('from database.js rows[0]:', rows[0])
-    return rows[0] // returns the 1st and only object in the array, ie returns the object rather than an array
+    //console.log('from database.js id:', id)
+    //console.log('from database.js rows[0]:', rows[0])
+    
+    const userProfile = {
+        id: rows[0].id,
+        email: rows[0].email,
+        roles: rows.filter(row => row.role !== null).map(row => row.role)
+    }
+    console.log('From database.js -> getUserById, Userprofile to return:', userProfile)
+    return userProfile
+    //return rows[0] // returns the 1st and only object in the array, ie returns the object rather than an array
 }
 
-export async function updateUserProfile(id, {firstName, lastName}) {
+export async function updateUserProfile(id, { firstName, lastName }) {
     const [result] = await pool.query(
         `UPDATE users
         SET first_name = ?, last_name = ?
         WHERE id = ?`,
         [firstName, lastName, id]
     )
-    
+
     return result.affectedRows
 }
 
@@ -79,6 +88,23 @@ export async function createUser(email, passwordHash) {
 }
 // ####################### End Users #######################
 
+
+// ####################### User Roles ######################
+
+
+export async function getUserRolesByUserId(id) {
+    const [rows] = await pool.query(`
+        SELECT role
+        FROM user_roles
+        WHERE user_roles.user_id = ?`,
+        [id])
+    console.log('From database.js -> getUserRolesByUserId, sql result:', rows[0], ', # of rows:', rows.length)
+    return rows // if the user has no roles yet, rows will have the value [], ie return rows will return []
+}
+
+// ##################### End User Roles ####################
+
+
 // ######################### Tracks ########################
 export async function createTrack(trackName) {
     const [result] = await pool.query(`
@@ -95,7 +121,7 @@ export async function getTrackById(id) {
         FROM tracks
         WHERE id = ?`,
         [id])
-        console.log(rows[0])
+    console.log(rows[0])
     return rows[0] // returns the 1st and only object in the array, ie returns the object rather than an array
 }
 
@@ -114,7 +140,7 @@ export async function createSqorzEvent(sqorzEventId, sqorzEventName, sqorzEventD
     const [result] = await pool.query(`
         INSERT INTO sqorz_events (sqorz_event_id, sqorz_event_name, sqorz_event_date, track_id)
         VALUES (?, ?, ?, ?)`,
-    [sqorzEventId, sqorzEventName, sqorzEventDate, trackId])
+        [sqorzEventId, sqorzEventName, sqorzEventDate, trackId])
     const id = result.insertId
     return getSqorzEventById(id)
 }
@@ -132,7 +158,7 @@ export async function getSqorzEventBySqorzEventId(sqorzEventId) {
     const [rows] = await pool.query(`
         SELECT * FROM sqorz_events
         WHERE sqorz_event_id = ?`,
-    [sqorzEventId])
+        [sqorzEventId])
     console.log('end getSqorzEventBySqorzEventId()')
     return rows[0]
 }
@@ -181,7 +207,7 @@ export async function insertRaceTimingRecords(timingRecords, myEventId) {
     ac_rider_id, rider_first_name, rider_last_name, sqorz_rider_age, sqorz_rider_gender,
     sqorz_race_position, sqorz_hill_time, sqorz_corner_time, sqorz_lap_time, sqorz_result, sqorz_rank)
     VALUES ?`
-console.log('about to call insert query')
+    console.log('about to call insert query')
     const [result] = await pool.query(sqlQuery, [sqlValues])
     console.log(result.info)
     console.log('end inseretRaceTimingRecords')

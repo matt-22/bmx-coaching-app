@@ -3,7 +3,7 @@ import { MatCard, MatCardHeader, MatCardTitle, MatCardContent } from '@angular/m
 import { MatFormField, MatLabel, MatError } from '@angular/material/form-field';
 import { email, form, FormField, FormRoot, submit } from '@angular/forms/signals';
 import { ProfileService } from './profile-service';
-import { initialData, ProfileModel, profileSchema } from '../../models/profile';
+import { initialData, ProfileModel, profileSchema } from '../../models/profile-user';
 import { MatInput } from '@angular/material/input';
 import { firstValueFrom } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';

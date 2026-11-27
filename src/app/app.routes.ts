@@ -4,6 +4,7 @@ import { AuthLayout } from './layout/auth/auth-layout/auth-layout';
 import { Login } from './features/auth/login/login';
 import { Profile } from './features/profile/profile';
 import { authGuard } from './core/guards/auth-guard';
+import { RoleSelection } from './features/profile/role-selection/role-selection';
 
 export const routes: Routes = [
     {
@@ -27,6 +28,11 @@ export const routes: Routes = [
     {
         path: 'profile',
         component: Profile,
+        canActivate: [authGuard]
+    },
+    {
+        path: 'role-selection',
+        component: RoleSelection,
         canActivate: [authGuard]
     }
 ];

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { ProfileModel } from '../../models/profile';
+import { ProfileModel } from '../../models/profile-user';
 
 
 

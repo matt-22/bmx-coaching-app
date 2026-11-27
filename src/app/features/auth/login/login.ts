@@ -41,17 +41,25 @@ export class Login {
         )
         console.log(`login success`)
         console.log(apiResponse.user);
-        // *******************************************************************************************************
-        //sessionStorage.setItem('access_token', apiResponse.token) // ok for dev, but needs to be changed for PROD
-        // *******************************************************************************************************
-        console.log(`JWT Token: ${apiResponse.token}`)
+        console.log(`JWT Token: ${apiResponse.user.roles}`)
 
-        // if the user profile is not complete, send them to their profile page to complete it
-        if (apiResponse.user.profileComplete) {
-          await this.router.navigate(['/']) // this needs to be changed to dashboard once its been created
+        // if the user doesn't have any roles yet, send them to the role selection page.
+        // roles will be in the jwt token
+        if (apiResponse.user.roles.length === 0) {
+          await this.router.navigate(['/role-selection'])
         } else {
           await this.router.navigate(['/profile'])
         }
+
+
+        // ##### old code below ##### replacing with code above
+        // if the user profile is not complete, send them to their profile page to complete it
+        // if (apiResponse.user.profileComplete) {
+        //   await this.router.navigate(['/']) // this needs to be changed to dashboard once its been created
+        // } else {
+        //   await this.router.navigate(['/profile'])
+        // }
+
 
       } catch (err: unknown) {
         if (err instanceof HttpErrorResponse) {

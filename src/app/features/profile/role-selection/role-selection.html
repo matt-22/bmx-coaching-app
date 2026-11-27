@@ -1,0 +1,45 @@
+<h1>How will you use the App?</h1>
+<div class="role-selection">
+    
+    <mat-card appearance="outlined" class="role-card" role="radio" (click)="selectRole('parent')"
+        [class.selected]="selectedRole() === 'parent'">
+        <mat-card-header>
+            <mat-card-title>I'm a Parent</mat-card-title>
+        </mat-card-header>
+
+        <mat-card-content>
+            Manage your child's rider profile, follow their progress and view their coaching feedback.
+        </mat-card-content>
+
+    </mat-card>
+
+
+    <mat-card appearance="outlined" class="role-card" role="radio" (click)="selectRole('rider')"
+        [class.selected]="selectedRole() === 'rider'">
+        <mat-card-header>
+            <mat-card-title>I'm a Rider</mat-card-title>
+        </mat-card-header>
+
+        <mat-card-content>
+            Manage your own rider profile, track your performance and view your coaching progress.
+        </mat-card-content>
+
+    </mat-card>
+
+    <mat-card appearance="outlined" class="role-card both-card" role="radio" (click)="selectRole('both')"
+        [class.selected]="selectedRole() === 'both'">
+        <mat-card-header>
+            <mat-card-title>I'm both a Parent & a Rider</mat-card-title>
+        </mat-card-header>
+
+        <mat-card-content>
+Manage your child's rider profile and your own riding profile from one account.
+        </mat-card-content>
+
+    </mat-card>
+
+</div>
+
+<button mat-flat-button color="primary" [disabled]="selectedRole() === null" (click)="continue()">
+    Continue
+</button>
