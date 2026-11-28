@@ -5,7 +5,10 @@
 } @else if (profileModel()) {
 <mat-card appearance="outlined" class="card-container">
     <mat-card-header>
-        <mat-card-title> Your Profile</mat-card-title>
+        <mat-card-title>
+            Your Profile
+            @if (saveSuccess()) { has been saved}
+        </mat-card-title>
     </mat-card-header>
 
     <mat-card-content>
@@ -13,14 +16,14 @@
 
             <mat-form-field appearance="outline" class="card-content-item">
                 <mat-label>Email</mat-label>
-                <input matInput type="email" [value]="profileModel().email" readonly />
+                <input matInput type="email" [value]="profileModel().user.email" readonly />
             </mat-form-field>
 
             <mat-form-field appearance="outline" class="card-content-item">
                 <mat-label>First Name</mat-label>
-                <input matInput type="text" [formField]="profileForm.firstName" />
-                @if (profileForm.firstName().touched() && profileForm.firstName().invalid()) {
-                    @for (err of profileForm.firstName().errors(); track err.kind) {
+                <input matInput type="text" [formField]="profileForm.user.firstName" />
+                @if (profileForm.user.firstName().touched() && profileForm.user.firstName().invalid()) {
+                    @for (err of profileForm.user.firstName().errors(); track err.kind) {
                         <mat-error>{{ err.message }}</mat-error>
                     }
                 }
@@ -28,9 +31,9 @@
 
             <mat-form-field appearance="outline" class="card-content-item">
                 <mat-label>Last Name</mat-label>
-                <input matInput type="text" [formField]="profileForm.lastName" />
-                @if (profileForm.lastName().touched() && profileForm.lastName().invalid()) {
-                    @for (err of profileForm.lastName().errors(); track err.kind) {
+                <input matInput type="text" [formField]="profileForm.user.lastName" />
+                @if (profileForm.user.lastName().touched() && profileForm.user.lastName().invalid()) {
+                    @for (err of profileForm.user.lastName().errors(); track err.kind) {
                         <mat-error>{{ err.message }}</mat-error>
                     }
                 }                

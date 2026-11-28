@@ -1,7 +1,7 @@
 import express from 'express'
 //import dotenv from 'dotenv'
 import 'dotenv/config'
-import { getUserById, createUser, getUsers, getLoginDetails, getTrackById, createTrack, getTracks, getSqorzEvents, createSqorzEvent, getSqorzEventById, getSqorzEventBySqorzEventId, insertRaceTimingRecords, updateUserProfile, getUserRolesByUserId } from './database.js'
+import { getUserById, createUser, getUsers, getLoginDetails, getTrackById, createTrack, getTracks, getSqorzEvents, createSqorzEvent, getSqorzEventById, getSqorzEventBySqorzEventId, insertRaceTimingRecords, updatePersonProfile, getUserRolesByUserId, addUserRoles } from './database.js'
 import argon2 from 'argon2'
 import cors from 'cors'
 import jwt from 'jsonwebtoken'
@@ -187,10 +187,14 @@ app.get("/api/v1/users/my-profile", authenticateToken, async (req, res) => {
     const user = await getUserById(id)
     console.log('from app.js, before res.status, user:', user)
     res.status(200).json({
-        id: user.id,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName
+        user: {
+            id: user.id,
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName,
+            phone: user.phone
+        }
+
     })
 })
 
@@ -199,7 +203,7 @@ app.put("/api/v1/users/my-profile", authenticateToken, async (req, res) => {
     try {
         // Get the ID from the verified JWT, not the request body
         const id = req.user.id
-        console.log('From app.js app.post /api/v1/users/my-profile, req.user.id:', req.user.id)
+        console.log('From app.js app.put /api/v1/users/my-profile, req.user.id:', req.user.id)
         const { firstName, lastName } = req.body
 
         // validate the required fields
@@ -225,7 +229,7 @@ app.put("/api/v1/users/my-profile", authenticateToken, async (req, res) => {
             })
         }
 
-        await updateUserProfile(id, {
+        await updatePersonProfile(id, {
             firstName: cleanFirstName,
             lastName: cleanLastName
         })
@@ -268,6 +272,49 @@ app.get("/api/v1/users", authenticateToken, async (req, res) => {
 
 
 // ###################### End Users + Profile ######################
+
+
+// ########################## User Roles ###########################
+
+app.post(`${API_PREFIX}/users/my-roles`, authenticateToken, async (req, res) => {
+    try {
+        const { selection } = req.body
+
+        const validSelections = {
+            parent: ['parent'],
+            rider: ['rider'],
+            both: ['parent', 'rider']
+        }
+
+        const roles = validSelections[selection]
+
+        if (!roles) {
+            return res.status(400).json({
+                message: 'Please select a valid role.'
+            })
+        }
+
+        await addUserRoles(req.user.id, roles)
+
+        return res.status(200).json({
+            user: {
+                id: req.user.id,
+                roles
+            }
+        })
+
+    } catch (error) {
+        console.error('Error saving user roles:', error)
+
+        return res.status(500).json({
+            message: 'Unable to save your role selection.'
+        })
+
+    }
+})
+
+
+// ####################### End User Roles ##########################
 
 
 // ############################ Tracks #############################

@@ -33,7 +33,7 @@ export class Login {
     this.apiError.set(null)
 
     submit(this.loginForm, async f => {
-      
+
       // validate user credentials with DB
       try {
         const apiResponse = await firstValueFrom(
@@ -44,21 +44,11 @@ export class Login {
         console.log(`JWT Token: ${apiResponse.user.roles}`)
 
         // if the user doesn't have any roles yet, send them to the role selection page.
-        // roles will be in the jwt token
         if (apiResponse.user.roles.length === 0) {
-          await this.router.navigate(['/role-selection'])
+          await this.router.navigate(['/profile/role-selection'])
         } else {
           await this.router.navigate(['/profile'])
         }
-
-
-        // ##### old code below ##### replacing with code above
-        // if the user profile is not complete, send them to their profile page to complete it
-        // if (apiResponse.user.profileComplete) {
-        //   await this.router.navigate(['/']) // this needs to be changed to dashboard once its been created
-        // } else {
-        //   await this.router.navigate(['/profile'])
-        // }
 
 
       } catch (err: unknown) {
@@ -66,7 +56,7 @@ export class Login {
           if (err.status === 401) {
             this.apiError.set(err.error.message)
           }
-          
+
           if (err.status === 500) {
             this.apiError.set(err.error.message)
           }
@@ -74,10 +64,10 @@ export class Login {
           if (err.status === 0) {
             this.apiError.set('Could not reach server to validate your login. Try again later')
           }
-          
-          console.log(`there was an error: ${err.status}`);      
+
+          console.log(`there was an error: ${err.status}`);
         }
-        
+
       }
 
     })

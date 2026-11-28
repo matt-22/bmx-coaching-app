@@ -31,7 +31,7 @@ export const routes: Routes = [
         canActivate: [authGuard]
     },
     {
-        path: 'role-selection',
+        path: 'profile/role-selection',
         component: RoleSelection,
         canActivate: [authGuard]
     }

@@ -39,7 +39,9 @@ Manage your child's rider profile and your own riding profile from one account.
     </mat-card>
 
 </div>
-
-<button mat-flat-button color="primary" [disabled]="selectedRole() === null" (click)="continue()">
-    Continue
+@if (error()) {
+    <p class="error-message">{{ error() }}</p>
+}
+<button mat-flat-button color="primary" [disabled]="selectedRole() === null || saving()" (click)="continue()">
+    {{ saving() ? 'Saving...' : 'Continue'}}
 </button>

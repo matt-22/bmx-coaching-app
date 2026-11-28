@@ -36,10 +36,10 @@ export async function getUsers() {
 
 export async function getUserById(id) {
     const [rows] = await pool.query(`
-        SELECT users.id, users.email, user_roles.role
+        SELECT users.id, users.email, user_roles.role, people.first_name, people.last_name, people.phone_number
         FROM users
-        LEFT JOIN user_roles
-        ON users.id = user_roles.user_id
+        LEFT JOIN user_roles ON users.id = user_roles.user_id
+        LEFT JOIN people ON users.id = people.user_id
         WHERE users.id = ?`,
         [id])
     //console.log('from database.js id:', id)
@@ -48,20 +48,24 @@ export async function getUserById(id) {
     const userProfile = {
         id: rows[0].id,
         email: rows[0].email,
-        roles: rows.filter(row => row.role !== null).map(row => row.role)
+        roles: rows.filter(row => row.role !== null).map(row => row.role),
+        firstName: rows[0].first_name,
+        lastName: rows[0].last_name,
+        phone: rows[0].phone_number
     }
     console.log('From database.js -> getUserById, Userprofile to return:', userProfile)
     return userProfile
     //return rows[0] // returns the 1st and only object in the array, ie returns the object rather than an array
 }
 
-export async function updateUserProfile(id, { firstName, lastName }) {
-    const [result] = await pool.query(
-        `UPDATE users
-        SET first_name = ?, last_name = ?
-        WHERE id = ?`,
-        [firstName, lastName, id]
-    )
+export async function updatePersonProfile(id, { firstName, lastName }) {
+    const sql = `INSERT INTO people (user_id, first_name, last_name)
+    VALUES (?, ?, ?) AS new_row
+    ON DUPLICATE KEY UPDATE
+    first_name = new_row.first_name,
+    last_name = new_row.last_name`
+
+    const [result] = await pool.query(sql, [id, firstName, lastName])
 
     return result.affectedRows
 }
@@ -90,7 +94,20 @@ export async function createUser(email, passwordHash) {
 
 
 // ####################### User Roles ######################
+export async function addUserRoles(userId, roles) {
+    const values = roles.flatMap(role => [userId, role])
+    const placeholders = roles.map(() => '(?, ?)').join(', ')
 
+    const [result] = await pool.query(
+        `INSERT INTO user_roles (user_id, role)
+        VALUES ${placeholders}`, values
+    )
+
+    console.log('from database.js -> addUserRoles return result = ', result)
+
+    return result
+    
+}
 
 export async function getUserRolesByUserId(id) {
     const [rows] = await pool.query(`

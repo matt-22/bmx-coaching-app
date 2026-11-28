@@ -30,15 +30,19 @@ export class Profile implements OnInit {
 
   readonly profileForm = form(this.profileModel, profileSchema)
 
-    ngOnInit(): void {
+  ngOnInit(): void {
     this.profileService.getMyProfile().subscribe({
       next: (profileData) => {
         console.log('Profile API response:', profileData)
+        //this.profileModel.set(profileData)
         this.profileModel.set({
-          id: profileData.id,
-          firstName: profileData.firstName ?? '',
-          lastName: profileData.lastName ?? '',
-          email: profileData.email
+          user: {
+            id: profileData.user.id,
+            firstName: profileData.user.firstName ?? '',
+            lastName: profileData.user.lastName ?? '',
+            email: profileData.user.email,
+            phone: profileData.user.phone ?? ''
+          }
         })
         this.loading.set(false)
       },
@@ -61,13 +65,13 @@ export class Profile implements OnInit {
 
         await firstValueFrom(
           this.profileService.updateMyProfile({
-            firstName: values.firstName,
-            lastName: values.lastName
+            firstName: values.user.firstName,
+            lastName: values.user.lastName
           })
         )
 
         this.saveSuccess.set(true)
-        
+
       } catch (err: unknown) {
         console.error('Failed to save profile:', err)
 
@@ -78,7 +82,7 @@ export class Profile implements OnInit {
         } else {
           this.apiError.set('Unable to save your profile. Please try again.')
         }
-        
+
       }
     })
 

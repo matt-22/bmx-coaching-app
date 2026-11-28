@@ -15,7 +15,7 @@ export class ProfileService {
     }
 
     // send only the editable profile fields to the api
-    updateMyProfile(data: Pick<ProfileModel, 'firstName' | 'lastName'>) {
+    updateMyProfile(data: Pick<ProfileModel['user'], 'firstName' | 'lastName'>) {
         console.log('calling http.put from profile-service.ts')
         return this.http.put(this.apiUrl, data, { withCredentials: true })
     }
