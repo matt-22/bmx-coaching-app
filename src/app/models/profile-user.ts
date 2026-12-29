@@ -1,28 +1,31 @@
 import { maxLength, required, schema } from "@angular/forms/signals";
 
-export interface ProfileModel {
+export interface ProfileUserModel {
+    // account holders details, aka the logged in users details
+    // every logged in user has these details, regardless of their role
+    // if they are also a rider or a parent, refer to the profile-rider and profile-parent models/profiles
     user: {
         id: number;
         email: string;
         firstName: string;
         lastName: string;
         phone: string;
+        roles: string[];
     }
-
 }
 
-export const initialData: ProfileModel = {
+export const initialData: ProfileUserModel = {
     user: {
         id: 0,
         firstName: '',
         lastName: '',
         email: '',
-        phone: ''
+        phone: '',
+        roles: []
     }
-
 }
 
-export const profileSchema = schema<ProfileModel>((rootPath) => {
+export const profileSchema = schema<ProfileUserModel>((rootPath) => {
 
     // first name is required and can't be longer than 35 chracters
     required(rootPath.user.firstName, { message: 'Your first name is required' });

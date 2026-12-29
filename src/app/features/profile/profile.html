@@ -5,13 +5,41 @@
 } @else if (profileModel()) {
 <mat-card appearance="outlined" class="card-container">
     <mat-card-header>
+
+
         <mat-card-title>
-            Your Profile
+            @if (!profileModel().user.firstName || !profileModel().user.lastName) {
+            Let's complete your profile
+            <mat-card-subtitle>We just need a few more details from you before you can start using the app</mat-card-subtitle>
+            }
+            @else {
+            My Profile
             @if (saveSuccess()) { has been saved}
+            }
         </mat-card-title>
+
     </mat-card-header>
 
     <mat-card-content>
+        @if (saveSuccess()) {
+        Lets finish setting up your profile as a 
+        @if (profileModel().user.roles.length === 1) {
+            {{ profileModel().user.roles}}
+            @switch (profileModel().user.roles[0]) {
+                @case ('parent') {
+            <button matButton="filled">Add riders to your profile</button>        
+                }
+                @case ('rider') {
+            <button matButton="filled">Complete your own rider profile</button>        
+                }
+            }
+        } @else if (profileModel().user.roles.length > 1) {
+            {{ profileModel().user.roles[0]}} and a {{ profileModel().user.roles[1]}}
+            <button matButton="filled">Complete your own rider profile</button>
+            <button matButton="filled">Add riders to your profile</button>
+        }
+        
+        } @else {
         <form [formRoot]="profileForm" (submit)="onSubmit($event)">
 
             <mat-form-field appearance="outline" class="card-content-item">
@@ -23,9 +51,9 @@
                 <mat-label>First Name</mat-label>
                 <input matInput type="text" [formField]="profileForm.user.firstName" />
                 @if (profileForm.user.firstName().touched() && profileForm.user.firstName().invalid()) {
-                    @for (err of profileForm.user.firstName().errors(); track err.kind) {
-                        <mat-error>{{ err.message }}</mat-error>
-                    }
+                @for (err of profileForm.user.firstName().errors(); track err.kind) {
+                <mat-error>{{ err.message }}</mat-error>
+                }
                 }
             </mat-form-field>
 
@@ -33,22 +61,30 @@
                 <mat-label>Last Name</mat-label>
                 <input matInput type="text" [formField]="profileForm.user.lastName" />
                 @if (profileForm.user.lastName().touched() && profileForm.user.lastName().invalid()) {
-                    @for (err of profileForm.user.lastName().errors(); track err.kind) {
-                        <mat-error>{{ err.message }}</mat-error>
-                    }
-                }                
+                @for (err of profileForm.user.lastName().errors(); track err.kind) {
+                <mat-error>{{ err.message }}</mat-error>
+                }
+                }
             </mat-form-field>
 
-            <button type="submit" matButton="outlined" [disabled]="profileForm().invalid() || profileForm().submitting()">
+            <button type="submit" matButton="outlined"
+                [disabled]="profileForm().invalid() || profileForm().submitting()">
                 @if (profileForm().submitting()) {
-                    saving . . . . 
+                saving . . . .
                 } @else {
-                    Save Profile
+                Save Profile
                 }
             </button>
         </form>
+        }
+
     </mat-card-content>
 
 </mat-card>
+
+<app-my-details></app-my-details>
+<br>
+<app-rider-details></app-rider-details>
+
 
 }

@@ -40,15 +40,21 @@ export class Login {
           this.loginService.validateLogin(this.loginForm().value())
         )
         console.log(`login success`)
-        console.log(apiResponse.user);
-        console.log(`JWT Token: ${apiResponse.user.roles}`)
+        console.log('user data returned from login auth:', apiResponse.user);
+        //console.log(`JWT Token: ${apiResponse.user.roles}`)
 
         // if the user doesn't have any roles yet, send them to the role selection page.
         if (apiResponse.user.roles.length === 0) {
           await this.router.navigate(['/profile/role-selection'])
-        } else {
-          await this.router.navigate(['/profile'])
-        }
+        } else
+
+          // if the user hasn't setup their person profile, ie first and last name, redirect them to the profile page
+          if (!apiResponse.user.firstName || !apiResponse.user.lastName) {
+            await this.router.navigate(['/profile'])
+          } else {
+            await this.router.navigate(['/'])
+          }
+
 
 
       } catch (err: unknown) {

@@ -73,7 +73,7 @@ app.post("/api/v1/auth/login", async (req, res) => {
             process.env.JWT_SECRET,
             {
                 algorithm: 'HS256',
-                expiresIn: '15m',
+                expiresIn: '30m',
                 issuer: 'bmx-coaching-app'
             }
         )
@@ -101,8 +101,10 @@ app.post("/api/v1/auth/login", async (req, res) => {
             user: {
                 id: userProfile.id,
                 email: userProfile.email,
-                roles: userProfile.roles,
-                profileComplete: Boolean(loginDetails.profile_complete)
+                firstName: userProfile.firstName,
+                lastName: userProfile.lastName,
+                roles: userProfile.roles
+                //profileComplete: Boolean(loginDetails.profile_complete)
             }
         })
 
@@ -190,6 +192,7 @@ app.get("/api/v1/users/my-profile", authenticateToken, async (req, res) => {
         user: {
             id: user.id,
             email: user.email,
+            roles: user.roles,
             firstName: user.firstName,
             lastName: user.lastName,
             phone: user.phone

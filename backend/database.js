@@ -66,7 +66,7 @@ export async function updatePersonProfile(id, { firstName, lastName }) {
     last_name = new_row.last_name`
 
     const [result] = await pool.query(sql, [id, firstName, lastName])
-
+console.log('from database.js -> updatePersonProile, sql statement result.affectedRows:', result.affectedRows)
     return result.affectedRows
 }
 

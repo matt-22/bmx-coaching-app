@@ -1,17 +1,19 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
-import { MatCard, MatCardHeader, MatCardTitle, MatCardContent } from '@angular/material/card';
+import { MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatCardSubtitle } from '@angular/material/card';
 import { MatFormField, MatLabel, MatError } from '@angular/material/form-field';
 import { email, form, FormField, FormRoot, submit } from '@angular/forms/signals';
 import { ProfileService } from './profile-service';
-import { initialData, ProfileModel, profileSchema } from '../../models/profile-user';
+import { initialData, ProfileUserModel, profileSchema } from '../../models/profile-user';
 import { MatInput } from '@angular/material/input';
 import { firstValueFrom } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatAnchor } from '@angular/material/button';
+import { MyDetails } from './my-details/my-details';
+import { RiderDetails } from '@app/features/profile/rider-details/rider-details';
 
 @Component({
   standalone: true,
-  imports: [MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatFormField, MatLabel, MatInput, FormField, FormRoot, MatAnchor, MatError],
+  imports: [MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatFormField, MatLabel, MatInput, FormField, FormRoot, MatAnchor, MatError, MatCardSubtitle, MyDetails, RiderDetails],
   selector: 'app-profile',
   styleUrl: './profile.scss',
   templateUrl: './profile.html',
@@ -22,11 +24,11 @@ export class Profile implements OnInit {
   protected readonly apiError = signal<string | null>(null)
   protected readonly saveSuccess = signal(false)
 
-  readonly profile = signal<ProfileModel | null>(null)
+  readonly profile = signal<ProfileUserModel | null>(null)
   readonly loading = signal(true)
   readonly error = signal<string | null>(null)
 
-  readonly profileModel = signal<ProfileModel>(initialData)
+  readonly profileModel = signal<ProfileUserModel>(initialData)
 
   readonly profileForm = form(this.profileModel, profileSchema)
 
@@ -41,7 +43,8 @@ export class Profile implements OnInit {
             firstName: profileData.user.firstName ?? '',
             lastName: profileData.user.lastName ?? '',
             email: profileData.user.email,
-            phone: profileData.user.phone ?? ''
+            phone: profileData.user.phone ?? '',
+            roles: profileData.user.roles ?? []
           }
         })
         this.loading.set(false)

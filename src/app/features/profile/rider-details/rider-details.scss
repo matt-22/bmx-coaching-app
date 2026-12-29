@@ -1,0 +1,35 @@
+@use '@angular/material' as mat;
+
+.details-card {
+    padding: 16px;
+}
+
+.details-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.details-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+.detail-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.field-label {
+    font-size: 14px
+}
+
+.field-value {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+}

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { ProfileModel } from '../../models/profile-user';
+import { ProfileUserModel } from '@app/models/profile-user';
 
 
 
@@ -11,11 +11,11 @@ export class ProfileService {
 
     // gets the currently logged in users profile from the DB
     getMyProfile() {
-        return this.http.get<ProfileModel>(this.apiUrl, {withCredentials: true})
+        return this.http.get<ProfileUserModel>(this.apiUrl, {withCredentials: true})
     }
 
     // send only the editable profile fields to the api
-    updateMyProfile(data: Pick<ProfileModel['user'], 'firstName' | 'lastName'>) {
+    updateMyProfile(data: Pick<ProfileUserModel['user'], 'firstName' | 'lastName'>) {
         console.log('calling http.put from profile-service.ts')
         return this.http.put(this.apiUrl, data, { withCredentials: true })
     }

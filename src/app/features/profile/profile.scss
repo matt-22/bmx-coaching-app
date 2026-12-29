@@ -4,7 +4,7 @@
     display: grid;
     grid-template-columns: repeat(1, 1fr);
 
-    max-width: 450px;
+    max-width: 800px;
     margin: 0 auto;
 }
 
@@ -12,6 +12,18 @@ mat-card-header {
     margin-bottom: 20px;
 }
 
+mat-card-subtitle {
+    margin-top: 10px
+}
+
 .card-content-item {
     display: block;
+}
+
+.profile-next-step {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    max-width: 800px;
+    margin: 0 auto;
 }
